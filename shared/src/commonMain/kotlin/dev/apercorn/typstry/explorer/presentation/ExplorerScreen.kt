@@ -1,28 +1,42 @@
 package dev.apercorn.typstry.explorer.presentation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.CreateNewFolder
-import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.UnfoldLess
+import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
 import dev.apercorn.typstry.core.presentation.LocalTopBarActionsState
+import dev.apercorn.typstry.core.presentation.LocalTopBarMenuItemsState
 import dev.apercorn.typstry.core.presentation.LocalTopBarTitleState
 import dev.apercorn.typstry.core.presentation.TopBarAction
+import dev.apercorn.typstry.core.presentation.TopBarMenuItem
+import org.jetbrains.compose.resources.painterResource
+import typstry.shared.generated.resources.*
 
 // ----- Tab -----
 
@@ -30,13 +44,14 @@ object ExplorerTab : Tab {
 
 	override val options: TabOptions
 		@Composable get() {
-			val icon = rememberVectorPainter(Icons.Outlined.Folder)
+			val icon = painterResource(Res.drawable.ic_folder)
 			return remember { TabOptions(index = 1u, title = "Files", icon = icon) }
 		}
 
 	@Composable
 	override fun Content() {
-		ExplorerScreen()
+		val viewModel = remember { ExplorerViewModel() }
+		ExplorerScreen(viewModel = viewModel)
 	}
 }
 
@@ -49,6 +64,7 @@ fun ExplorerScreen(
 	val state by viewModel.state.collectAsState()
 	val topBarTitleState = LocalTopBarTitleState.current
 	val topBarActionsState = LocalTopBarActionsState.current
+	val topBarMenuItemsState = LocalTopBarMenuItemsState.current
 
 	DisposableEffect(Unit) {
 		topBarTitleState.value = "Files"
@@ -61,19 +77,45 @@ fun ExplorerScreen(
 			TopBarAction(
 				icon = Icons.Outlined.CreateNewFolder,
 				contentDescription = "New Folder",
-				onClick = { viewModel.onAction(ExplorerContract.Action.OnRefresh) }
-			),
-			TopBarAction(
-				icon = Icons.Outlined.Refresh,
-				contentDescription = "Refresh",
-				onClick = { viewModel.onAction(ExplorerContract.Action.OnRefresh) }
+				onClick = { viewModel.onAction(ExplorerContract.Action.OnNewFolderClick) }
 			)
 		)
 
 		onDispose {
 			topBarTitleState.value = ""
 			topBarActionsState.value = emptyList()
+			topBarMenuItemsState.value = emptyList()
 		}
+	}
+
+	LaunchedEffect(state.showFileExtensions, state.includeTypstFiles, state.includeMdFiles) {
+		topBarMenuItemsState.value = listOf(
+			TopBarMenuItem.Action(
+				icon = Icons.Outlined.UnfoldMore,
+				label = "Expand All",
+				onClick = { viewModel.onAction(ExplorerContract.Action.OnExpandAll) }
+			),
+			TopBarMenuItem.Action(
+				icon = Icons.Outlined.UnfoldLess,
+				label = "Collapse All",
+				onClick = { viewModel.onAction(ExplorerContract.Action.OnCollapseAll) }
+			),
+			TopBarMenuItem.Toggle(
+				label = "Show File Extensions",
+				checked = state.showFileExtensions,
+				onToggle = { viewModel.onAction(ExplorerContract.Action.OnToggleShowFileExtensions) }
+			),
+			TopBarMenuItem.Toggle(
+				label = "Include Typst Files",
+				checked = state.includeTypstFiles,
+				onToggle = { viewModel.onAction(ExplorerContract.Action.OnToggleIncludeTypstFiles) }
+			),
+			TopBarMenuItem.Toggle(
+				label = "Include Markdown Files",
+				checked = state.includeMdFiles,
+				onToggle = { viewModel.onAction(ExplorerContract.Action.OnToggleIncludeMdFiles) }
+			),
+		)
 	}
 
 	ExplorerContent(state = state, onAction = viewModel::onAction)
@@ -87,8 +129,77 @@ fun ExplorerContent(
 	Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
 		when {
 			state.isLoading -> CircularProgressIndicator()
-			state.error != null -> Text("Error: ${state.error}")
-			else -> Text("Files: ${state.fileTree.size} items, Path: ${state.currentPath}")
+
+			state.error != null -> Text(
+				text = "Error: ${state.error}",
+				color = MaterialTheme.colorScheme.error
+			)
+
+			state.fileTree.isEmpty() -> Column(
+				horizontalAlignment = Alignment.CenterHorizontally
+			) {
+				Text(
+					text = "No files yet",
+					style = MaterialTheme.typography.bodyLarge,
+					color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+				)
+				Text(
+					text = "Open a workspace to get started",
+					style = MaterialTheme.typography.bodySmall,
+					color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+				)
+			}
+
+			else -> Column(
+				modifier = Modifier
+					.fillMaxSize()
+					.padding(horizontal = 8.dp)
+			) {
+				// Workspace path bar
+				if (state.workspacePath.isNotEmpty()) {
+					Text(
+						text = state.workspacePath,
+						style = MaterialTheme.typography.labelSmall,
+						color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+						maxLines = 1,
+						overflow = TextOverflow.Ellipsis,
+						modifier = Modifier
+							.fillMaxWidth()
+							.padding(horizontal = 4.dp, vertical = 8.dp)
+					)
+					HorizontalDivider(
+						color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+					)
+				}
+
+				// Scrollable file tree
+				Column(
+					modifier = Modifier
+						.fillMaxSize()
+						.verticalScroll(rememberScrollState())
+						.padding(vertical = 8.dp)
+				) {
+					FileTree(
+						nodes = state.fileTree,
+						selectedFolderPath = state.selectedFolder?.path,
+						showExtensions = state.showFileExtensions,
+						includeTypst = state.includeTypstFiles,
+						includeMd = state.includeMdFiles,
+						onToggleExpand = { path ->
+							onAction(ExplorerContract.Action.OnToggleExpand(path))
+						},
+						onFileClick = { path ->
+							onAction(ExplorerContract.Action.OnFileClick(path))
+						},
+						onAddFile = { path ->
+							onAction(ExplorerContract.Action.OnAddFileTo(path))
+						},
+						onAddFolder = { path ->
+							onAction(ExplorerContract.Action.OnAddFolderTo(path))
+						}
+					)
+				}
+			}
 		}
 	}
 }
