@@ -1,20 +1,26 @@
 package dev.apercorn.typstry.explorer.presentation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.NoteAdd
 import androidx.compose.material.icons.outlined.CreateNewFolder
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.UnfoldLess
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,11 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
+import dev.apercorn.typstry.core.presentation.LocalCurrentEditorFile
+import dev.apercorn.typstry.core.presentation.LocalTabNavigator
 import dev.apercorn.typstry.core.presentation.LocalTopBarActionsState
 import dev.apercorn.typstry.core.presentation.LocalTopBarMenuItemsState
 import dev.apercorn.typstry.core.presentation.LocalTopBarTitleState
 import dev.apercorn.typstry.core.presentation.TopBarAction
 import dev.apercorn.typstry.core.presentation.TopBarMenuItem
+import dev.apercorn.typstry.editor.presentation.EditorTab
 import org.jetbrains.compose.resources.painterResource
 import typstry.shared.generated.resources.*
 
@@ -65,6 +74,8 @@ fun ExplorerScreen(
 	val topBarTitleState = LocalTopBarTitleState.current
 	val topBarActionsState = LocalTopBarActionsState.current
 	val topBarMenuItemsState = LocalTopBarMenuItemsState.current
+	val tabNavigator = LocalTabNavigator.current
+	val currentEditorFile = LocalCurrentEditorFile.current
 
 	DisposableEffect(Unit) {
 		topBarTitleState.value = "Files"
@@ -86,6 +97,15 @@ fun ExplorerScreen(
 			topBarActionsState.value = emptyList()
 			topBarMenuItemsState.value = emptyList()
 		}
+	}
+
+	// Intercept file clicks to open in editor and switch tab
+	val onAction: (ExplorerContract.Action) -> Unit = { action ->
+		if (action is ExplorerContract.Action.OnFileClick) {
+			currentEditorFile.value = action.path
+			tabNavigator.current = EditorTab
+		}
+		viewModel.onAction(action)
 	}
 
 	LaunchedEffect(state.showFileExtensions, state.includeTypstFiles, state.includeMdFiles) {
@@ -118,7 +138,7 @@ fun ExplorerScreen(
 		)
 	}
 
-	ExplorerContent(state = state, onAction = viewModel::onAction)
+	ExplorerContent(state = state, onAction = onAction)
 }
 
 @Composable
@@ -126,28 +146,60 @@ fun ExplorerContent(
 	state: ExplorerContract.State,
 	onAction: (ExplorerContract.Action) -> Unit
 ) {
-	Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+	Box(modifier = Modifier.fillMaxSize()) {
 		when {
-			state.isLoading -> CircularProgressIndicator()
+			state.isLoading -> {
+				Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+					CircularProgressIndicator()
+				}
+			}
 
-			state.error != null -> Text(
-				text = "Error: ${state.error}",
-				color = MaterialTheme.colorScheme.error
-			)
+			state.error != null -> {
+				Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+					Text(
+						text = "Error: ${state.error}",
+						color = MaterialTheme.colorScheme.error
+					)
+				}
+			}
 
-			state.fileTree.isEmpty() -> Column(
-				horizontalAlignment = Alignment.CenterHorizontally
-			) {
-				Text(
-					text = "No files yet",
-					style = MaterialTheme.typography.bodyLarge,
-					color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-				)
-				Text(
-					text = "Open a workspace to get started",
-					style = MaterialTheme.typography.bodySmall,
-					color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-				)
+			state.fileTree.isEmpty() -> {
+				Column(
+					modifier = Modifier.fillMaxSize(),
+					horizontalAlignment = Alignment.CenterHorizontally,
+					verticalArrangement = Arrangement.Center
+				) {
+					if (state.workspacePath.isNotEmpty()) {
+						Icon(
+							imageVector = Icons.Outlined.Folder,
+							contentDescription = null,
+							modifier = Modifier.size(48.dp),
+							tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+						)
+						Spacer(Modifier.height(12.dp))
+						Text(
+							text = "Workspace is empty",
+							style = MaterialTheme.typography.bodyLarge,
+							color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+						)
+						Text(
+							text = "Add files to ${state.workspacePath}",
+							style = MaterialTheme.typography.bodySmall,
+							color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+						)
+					} else {
+						Text(
+							text = "No workspace selected",
+							style = MaterialTheme.typography.bodyLarge,
+							color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+						)
+						Text(
+							text = "Open Settings to add a workspace",
+							style = MaterialTheme.typography.bodySmall,
+							color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
+						)
+					}
+				}
 			}
 
 			else -> Column(
@@ -156,21 +208,19 @@ fun ExplorerContent(
 					.padding(horizontal = 8.dp)
 			) {
 				// Workspace path bar
-				if (state.workspacePath.isNotEmpty()) {
-					Text(
-						text = state.workspacePath,
-						style = MaterialTheme.typography.labelSmall,
-						color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-						maxLines = 1,
-						overflow = TextOverflow.Ellipsis,
-						modifier = Modifier
-							.fillMaxWidth()
-							.padding(horizontal = 4.dp, vertical = 8.dp)
-					)
-					HorizontalDivider(
-						color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-					)
-				}
+				Text(
+					text = state.workspacePath,
+					style = MaterialTheme.typography.labelSmall,
+					color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
+					maxLines = 1,
+					overflow = TextOverflow.Ellipsis,
+					modifier = Modifier
+						.fillMaxWidth()
+						.padding(horizontal = 4.dp, vertical = 8.dp)
+				)
+				HorizontalDivider(
+					color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+				)
 
 				// Scrollable file tree
 				Column(

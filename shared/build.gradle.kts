@@ -5,6 +5,7 @@ plugins {
 	alias(libs.plugins.androidMultiplatformLibrary)
 	alias(libs.plugins.composeMultiplatform)
 	alias(libs.plugins.composeCompiler)
+	alias(libs.plugins.kotlinxSerialization)
 }
 
 kotlin {
@@ -55,7 +56,23 @@ kotlin {
 			implementation(libs.kotlinx.coroutines.core)
 			implementation(libs.kotlinx.serialization.json)
 			implementation(libs.androidx.datastore.preferences)
+			implementation(libs.datastore.okio)
+			implementation(libs.okio)
+			implementation(libs.filekit.core)
 			implementation(libs.napier)
+			implementation(libs.filekit.core)
+			implementation(libs.filekit.dialogs)
+			implementation(libs.filekit.dialogs.compose)
+			// KodeMirror code editor
+			implementation(libs.kodemirror.view)
+			implementation(libs.kodemirror.basic.setup)
+			implementation(libs.kodemirror.commands)
+			implementation(libs.kodemirror.language)
+			implementation(libs.kodemirror.lang.markdown)
+			implementation(libs.kodemirror.search)
+			implementation(libs.kodemirror.autocomplete)
+			implementation(libs.kodemirror.lint)
+			implementation(libs.kodemirror.theme.one.dark)
 		}
 		commonTest.dependencies {
 			implementation(libs.kotlin.test)

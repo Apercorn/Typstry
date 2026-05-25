@@ -3,12 +3,15 @@ package dev.apercorn.typstry.explorer.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.apercorn.typstry.core.domain.WorkspaceManager
+import dev.apercorn.typstry.explorer.data.ExplorerRepository
 import dev.apercorn.typstry.explorer.data.FileNode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ExplorerViewModel(
 	private val workspaceManager: WorkspaceManager = WorkspaceManager()
@@ -18,10 +21,11 @@ class ExplorerViewModel(
 	val state: StateFlow<ExplorerContract.State> = _state.asStateFlow()
 
 	init {
-		// Observe active workspace to update path
 		viewModelScope.launch {
 			workspaceManager.activeWorkspace.collect { ws ->
-				_state.update { it.copy(workspacePath = ws?.localPath ?: "") }
+				val path = ws?.localPath ?: ""
+				_state.update { it.copy(workspacePath = path) }
+				if (path.isNotBlank()) scanTree(path)
 			}
 		}
 	}
@@ -40,67 +44,114 @@ class ExplorerViewModel(
 			ExplorerContract.Action.OnToggleShowFileExtensions -> _state.update {
 				it.copy(showFileExtensions = !it.showFileExtensions)
 			}
-			ExplorerContract.Action.OnToggleIncludeTypstFiles -> _state.update {
-				it.copy(includeTypstFiles = !it.includeTypstFiles)
+			ExplorerContract.Action.OnToggleIncludeTypstFiles -> {
+				_state.update { it.copy(includeTypstFiles = !it.includeTypstFiles) }
+				rescanCurrent()
 			}
-			ExplorerContract.Action.OnToggleIncludeMdFiles -> _state.update {
-				it.copy(includeMdFiles = !it.includeMdFiles)
+			ExplorerContract.Action.OnToggleIncludeMdFiles -> {
+				_state.update { it.copy(includeMdFiles = !it.includeMdFiles) }
+				rescanCurrent()
 			}
 			ExplorerContract.Action.OnExpandAll -> handleExpandAll()
 			ExplorerContract.Action.OnCollapseAll -> handleCollapseAll()
 		}
 	}
 
+	// --- lazy expand / folder click ---
+
 	private fun handleFolderClick(path: String) {
-		_state.update { current ->
-			val newTree = setExpanded(current.fileTree, path, expanded = true)
-			val selected = findDir(newTree, path)
-			current.copy(fileTree = newTree, selectedFolder = selected)
-		}
+		toggleExpand(path)
 	}
 
 	private fun toggleExpand(path: String) {
-		_state.update { current ->
-			val node = findDir(current.fileTree, path)
-			val newExpanded = node?.let { !it.isExpanded } ?: true
-			val newTree = setExpanded(current.fileTree, path, newExpanded)
-			val selected = findDir(newTree, path)
-			current.copy(fileTree = newTree, selectedFolder = selected)
+		val node = findDir(_state.value.fileTree, path) ?: return
+		if (node.isExpanded) {
+			// Collapse
+			_state.update { current ->
+				current.copy(
+					fileTree = setExpanded(current.fileTree, path, false),
+					selectedFolder = null,
+				)
+			}
+		} else if (!node.isLoaded) {
+			// Lazy-load children, then expand
+			loadDirChildren(path)
+		} else {
+			// Already loaded — just expand
+			_state.update { current ->
+				val newTree = setExpanded(current.fileTree, path, true)
+				val selected = findDir(newTree, path)
+				current.copy(fileTree = newTree, selectedFolder = selected)
+			}
 		}
 	}
 
-	private fun handleFileClick(path: String) {
-		// TODO: open file in editor
+	private fun loadDirChildren(path: String) {
+		viewModelScope.launch {
+			val children = withContext(Dispatchers.Default) {
+				ExplorerRepository.loadChildren(path)
+			}
+			_state.update { state ->
+				val newTree = replaceDir(state.fileTree, path) { dir ->
+					dir.copy(
+						children = children,
+						isExpanded = true,
+						isLoaded = true,
+					)
+				}
+				val selected = findDir(newTree, path)
+				state.copy(fileTree = newTree, selectedFolder = selected)
+			}
+		}
 	}
 
+	// --- placeholder actions ---
+
+	private fun handleFileClick(path: String) { /* TODO */ }
 	private fun handleNavigateUp() {
 		_state.update { it.copy(currentPath = it.currentPath.substringBeforeLast("/")) }
 	}
-
-	private fun handleNewFileClick() {
-		val selected = _state.value.selectedFolder
-		val target = selected?.path ?: _state.value.currentPath
-		// TODO: create file at target
-	}
-
-	private fun handleNewFolderClick() {
-		val selected = _state.value.selectedFolder
-		val target = selected?.path ?: _state.value.currentPath
-		// TODO: create folder at target
-	}
-
-	private fun handleAddFileTo(path: String) {
-		// TODO: prompt and create file at path
-	}
-
-	private fun handleAddFolderTo(path: String) {
-		// TODO: prompt and create folder at path
-	}
+	private fun handleNewFileClick() { /* TODO */ }
+	private fun handleNewFolderClick() { /* TODO */ }
+	private fun handleAddFileTo(path: String) { /* TODO */ }
+	private fun handleAddFolderTo(path: String) { /* TODO */ }
 
 	private fun handleRefresh() {
-		_state.update { it.copy(isLoading = true) }
-		// TODO: actual file system scan from workspacePath
-		_state.update { it.copy(isLoading = false) }
+		val path = _state.value.workspacePath
+		if (path.isNotBlank()) scanTree(path)
+	}
+
+	// --- scan ---
+
+	private fun scanTree(path: String) {
+		_state.update { it.copy(isLoading = true, error = null) }
+		viewModelScope.launch {
+			try {
+				ExplorerRepository.clearCache()
+				val wsId = workspaceManager.getActiveWorkspace()?.id
+				val tree = withContext(Dispatchers.Default) {
+					ExplorerRepository.scanSingleLevel(
+						rootPath = path,
+						workspaceId = wsId,
+					)
+				}
+				_state.update {
+					it.copy(
+						fileTree = tree,
+						currentPath = path,
+						isLoading = false,
+						selectedFolder = null,
+					)
+				}
+			} catch (e: Exception) {
+				_state.update {
+					it.copy(
+						isLoading = false,
+						error = e.message ?: "Failed to scan directory",
+					)
+				}
+			}
+		}
 	}
 
 	private fun handleExpandAll() {
@@ -118,16 +169,13 @@ class ExplorerViewModel(
 	private fun setExpanded(
 		nodes: List<FileNode>,
 		path: String,
-		expanded: Boolean
+		expanded: Boolean,
 	): List<FileNode> {
 		return nodes.map { node ->
 			when (node) {
 				is FileNode.Directory -> {
-					if (node.path == path) {
-						node.copy(isExpanded = expanded)
-					} else {
-						node.copy(children = setExpanded(node.children, path, expanded))
-					}
+					if (node.path == path) node.copy(isExpanded = expanded)
+					else node.copy(children = setExpanded(node.children, path, expanded))
 				}
 				is FileNode.File -> node
 			}
@@ -136,20 +184,23 @@ class ExplorerViewModel(
 
 	private fun setAllExpanded(
 		nodes: List<FileNode>,
-		expanded: Boolean
+		expanded: Boolean,
 	): List<FileNode> {
 		return nodes.map { node ->
 			when (node) {
 				is FileNode.Directory -> node.copy(
 					isExpanded = expanded,
-					children = setAllExpanded(node.children, expanded)
+					children = setAllExpanded(node.children, expanded),
 				)
 				is FileNode.File -> node
 			}
 		}
 	}
 
-	private fun findDir(nodes: List<FileNode>, path: String): FileNode.Directory? {
+	private fun findDir(
+		nodes: List<FileNode>,
+		path: String,
+	): FileNode.Directory? {
 		for (node in nodes) {
 			if (node is FileNode.Directory) {
 				if (node.path == path) return node
@@ -158,5 +209,27 @@ class ExplorerViewModel(
 			}
 		}
 		return null
+	}
+
+	/** Replace a Directory at [path] via [transform], return new tree. */
+	private fun replaceDir(
+		nodes: List<FileNode>,
+		path: String,
+		transform: (FileNode.Directory) -> FileNode.Directory,
+	): List<FileNode> {
+		return nodes.map { node ->
+			when (node) {
+				is FileNode.Directory -> {
+					if (node.path == path) transform(node)
+					else node.copy(children = replaceDir(node.children, path, transform))
+				}
+				is FileNode.File -> node
+			}
+		}
+	}
+
+	private fun rescanCurrent() {
+		val path = _state.value.workspacePath
+		if (path.isNotBlank()) scanTree(path)
 	}
 }

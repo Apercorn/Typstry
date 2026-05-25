@@ -15,11 +15,14 @@ kotlin = "2.3.21"
 material3 = "1.11.0-alpha07"
 voyager = "1.0.0"
 napier = "2.7.1"
-datastore = "1.1.2"
+datastore = "1.2.1"
 haze = "0.7.3"
 kotlinx-serialization = "1.6.3"
 kotlinx-coroutines = "1.8.1"
 materialIconsExtended = "1.7.3"
+okio = "3.9.0"
+filekit = "0.14.1"
+kodemirror = "0.2.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -48,6 +51,21 @@ haze-materials = { module = "dev.chrisbanes.haze:haze-materials", version.ref = 
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 material-icons-extended = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "materialIconsExtended" }
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+datastore-okio = { module = "androidx.datastore:datastore-core-okio", version.ref = "datastore" }
+filekit-core = { module = "io.github.vinceglb:filekit-core", version.ref = "filekit" }
+filekit-dialogs = { module = "io.github.vinceglb:filekit-dialogs", version.ref = "filekit" }
+filekit-dialogs-compose = { module = "io.github.vinceglb:filekit-dialogs-compose", version.ref = "filekit" }
+kodemirror-bom = { module = "com.monkopedia.kodemirror:kodemirror-bom", version.ref = "kodemirror" }
+kodemirror-view = { module = "com.monkopedia.kodemirror:view", version.ref = "kodemirror" }
+kodemirror-basic-setup = { module = "com.monkopedia.kodemirror:basic-setup", version.ref = "kodemirror" }
+kodemirror-commands = { module = "com.monkopedia.kodemirror:commands", version.ref = "kodemirror" }
+kodemirror-language = { module = "com.monkopedia.kodemirror:language", version.ref = "kodemirror" }
+kodemirror-lang-markdown = { module = "com.monkopedia.kodemirror:lang-markdown", version.ref = "kodemirror" }
+kodemirror-search = { module = "com.monkopedia.kodemirror:search", version.ref = "kodemirror" }
+kodemirror-autocomplete = { module = "com.monkopedia.kodemirror:autocomplete", version.ref = "kodemirror" }
+kodemirror-lint = { module = "com.monkopedia.kodemirror:lint", version.ref = "kodemirror" }
+kodemirror-theme-one-dark = { module = "com.monkopedia.kodemirror:theme-one-dark", version.ref = "kodemirror" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }
@@ -55,3 +73,4 @@ androidMultiplatformLibrary = { id = "com.android.kotlin.multiplatform.library",
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlinxSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

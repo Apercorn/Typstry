@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import cafe.adriel.voyager.navigator.tab.TabNavigator
 import dev.apercorn.typstry.core.domain.WorkspaceManager
 
 val LocalTopBarTitleState = compositionLocalOf { mutableStateOf("") }
@@ -48,6 +49,8 @@ val LocalTopBarActionsState =
 val LocalTopBarMenuItemsState =
 	compositionLocalOf { mutableStateOf(emptyList<TopBarMenuItem>()) }
 val LocalWorkspaceManager = compositionLocalOf<WorkspaceManager> { error("No WorkspaceManager provided") }
+val LocalCurrentEditorFile = compositionLocalOf { mutableStateOf<String?>(null) }
+val LocalTabNavigator = compositionLocalOf<TabNavigator> { error("No TabNavigator provided") }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

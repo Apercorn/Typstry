@@ -15,6 +15,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import cafe.adriel.voyager.navigator.tab.CurrentTab
 import cafe.adriel.voyager.navigator.tab.TabNavigator
 import dev.apercorn.typstry.core.presentation.FloatingNavBar
+import dev.apercorn.typstry.core.presentation.LocalCurrentEditorFile
+import dev.apercorn.typstry.core.presentation.LocalTabNavigator
 import dev.apercorn.typstry.core.presentation.LocalTopBarActionsState
 import dev.apercorn.typstry.core.presentation.LocalTopBarTitleState
 import dev.apercorn.typstry.core.presentation.LocalWorkspaceManager
@@ -35,6 +37,7 @@ private val navTabs = listOf(EditorTab, ExplorerTab, GitTab, SettingsTab)
 fun App() {
     val topBarTitleState = remember { mutableStateOf("") }
     val topBarActionsState = remember { mutableStateOf(emptyList<TopBarAction>()) }
+    val currentEditorFile = remember { mutableStateOf<String?>(null) }
     val workspaceManager = remember { WorkspaceManager() }
 
     TypstryTheme {
@@ -44,23 +47,28 @@ fun App() {
             LocalWorkspaceManager provides workspaceManager
         ) {
             TabNavigator(ExplorerTab) { tabNavigator ->
-                Box(modifier = Modifier.fillMaxSize()) {
-                    Scaffold(
-                        topBar = {
-                            AppTopBar()
-                        },
-                        containerColor = Color(0xFF141414)
-                    ) { padding ->
-                        Box(modifier = Modifier.padding(padding)) {
-                            CurrentTab()
+                CompositionLocalProvider(
+                    LocalTabNavigator provides tabNavigator,
+                    LocalCurrentEditorFile provides currentEditorFile
+                ) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        Scaffold(
+                            topBar = {
+                                AppTopBar()
+                            },
+                            containerColor = Color(0xFF141414)
+                        ) { padding ->
+                            Box(modifier = Modifier.padding(padding)) {
+                                CurrentTab()
+                            }
                         }
-                    }
 
-                    FloatingNavBar(
-                        tabs = navTabs,
-                        onSearchClick = { tabNavigator.current = SearchTab },
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                    )
+                        FloatingNavBar(
+                            tabs = navTabs,
+                            onSearchClick = { tabNavigator.current = SearchTab },
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        )
+                    }
                 }
             }
         }
