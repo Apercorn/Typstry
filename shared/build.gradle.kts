@@ -6,6 +6,7 @@ plugins {
 	alias(libs.plugins.composeMultiplatform)
 	alias(libs.plugins.composeCompiler)
 	alias(libs.plugins.kotlinxSerialization)
+	id("dev.apercorn.kmp.lsp.workspace")
 }
 
 kotlin {
@@ -38,6 +39,7 @@ kotlin {
 	sourceSets {
 		androidMain.dependencies {
 			implementation(libs.compose.uiToolingPreview)
+			implementation("androidx.webkit:webkit:1.11.0")
 		}
 		commonMain.dependencies {
 			implementation(libs.compose.runtime)
@@ -59,7 +61,7 @@ kotlin {
 			implementation(libs.datastore.okio)
 			implementation(libs.okio)
 			implementation(libs.filekit.core)
-			implementation(libs.napier)
+			implementation(libs.kermit)
 			implementation(libs.filekit.core)
 			implementation(libs.filekit.dialogs)
 			implementation(libs.filekit.dialogs.compose)
@@ -73,13 +75,24 @@ kotlin {
 			implementation(libs.kodemirror.autocomplete)
 			implementation(libs.kodemirror.lint)
 			implementation(libs.kodemirror.theme.one.dark)
+			implementation(libs.compose.webview)
 		}
 		commonTest.dependencies {
 			implementation(libs.kotlin.test)
 		}
 	}
+
+	// Fix for duplicate CInterop configurations
+	project.configurations.all {
+		if ((isCanBeConsumed || isCanBeResolved) && (name.contains("CInterop") || name.contains("ApiElements"))) {
+			attributes {
+				attribute(org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.attribute, org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType.native)
+			}
+		}
+	}
 }
 
-dependencies {
-	androidRuntimeClasspath(libs.compose.uiTooling)
-}
+
+//dependencies {
+//	androidRuntimeClasspath(libs.compose.uiTooling)
+//}

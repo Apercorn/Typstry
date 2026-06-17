@@ -30,7 +30,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.getValuer
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.tab.TabNavigator
@@ -84,7 +85,7 @@ fun AppTopBar() {
 									modifier = Modifier.clip(CircleShape)
 								) {
 									Icon(
-										imageVector = icon,
+										painter = icon,
 										contentDescription = action.contentDescription,
 										tint = MaterialTheme.colorScheme.onSurfaceVariant
 									)
@@ -131,7 +132,7 @@ fun AppTopBar() {
 													leadingIcon = {
 														item.icon?.let { icon ->
 															Icon(
-																icon,
+																painter = icon,
 																contentDescription = item.label,
 																tint = MaterialTheme.colorScheme.onSurfaceVariant
 															)
@@ -147,7 +148,7 @@ fun AppTopBar() {
 													leadingIcon = {
 														item.icon?.let { icon ->
 															Icon(
-																icon,
+																painter = icon,
 																contentDescription = item.label,
 																tint = MaterialTheme.colorScheme.onSurfaceVariant
 															)
@@ -184,39 +185,47 @@ fun AppTopBar() {
 @Preview(widthDp = 400, heightDp = 800)
 @Composable
 fun AppTopBarPreview() {
+	val visibilityIcon = rememberVectorPainter(Icons.Outlined.Visibility)
+	val articleIcon = rememberVectorPainter(Icons.AutoMirrored.Outlined.Article)
+	val unfoldMoreIcon = rememberVectorPainter(Icons.Outlined.UnfoldMore)
+	val unfoldLessIcon = rememberVectorPainter(Icons.Outlined.UnfoldLess)
+
 	val menuItems = remember {
 		mutableStateOf(
 			listOf(
 				TopBarMenuItem.Toggle(
-					icon = Icons.Outlined.Visibility,
+					icon = visibilityIcon,
 					label = "Show File Extensions",
 					checked = true,
 					onToggle = {}
 				),
 				TopBarMenuItem.Toggle(
-					icon = Icons.AutoMirrored.Outlined.Article,
+					icon = articleIcon,
 					label = "Include Typst Files",
 					checked = false,
 					onToggle = {}
 				),
 				TopBarMenuItem.Toggle(
-					icon = Icons.AutoMirrored.Outlined.Article,
+					icon = articleIcon,
 					label = "Include Markdown Files",
 					checked = true,
 					onToggle = {}
 				),
 				TopBarMenuItem.Action(
-					icon = Icons.Outlined.UnfoldMore,
+					icon = unfoldMoreIcon,
 					label = "Expand All",
 					onClick = {}
 				),
 				TopBarMenuItem.Action(
-					icon = Icons.Outlined.UnfoldLess,
+					icon = unfoldLessIcon,
 					label = "Collapse All",
 					onClick = {}
 				)
 			))
 	}
+
+	val noteAddIcon = rememberVectorPainter(Icons.AutoMirrored.Outlined.NoteAdd)
+	val createNewFolderIcon = rememberVectorPainter(Icons.Outlined.CreateNewFolder)
 
 	TypstryTheme {
 		CompositionLocalProvider(
@@ -224,8 +233,8 @@ fun AppTopBarPreview() {
 			LocalTopBarActionsState provides remember {
 				mutableStateOf(
 					listOf(
-						TopBarAction(Icons.AutoMirrored.Outlined.NoteAdd, "New File") {},
-						TopBarAction(Icons.Outlined.CreateNewFolder, "New Folder") {}
+						TopBarAction(noteAddIcon, "New File") {},
+						TopBarAction(createNewFolderIcon, "New Folder") {}
 					)
 				)
 			},

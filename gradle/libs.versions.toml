@@ -14,7 +14,7 @@ junit = "4.13.2"
 kotlin = "2.3.21"
 material3 = "1.11.0-alpha07"
 voyager = "1.0.0"
-napier = "2.7.1"
+kermit = "2.0.5"
 datastore = "1.2.1"
 haze = "0.7.3"
 kotlinx-serialization = "1.6.3"
@@ -23,6 +23,7 @@ materialIconsExtended = "1.7.3"
 okio = "3.9.0"
 filekit = "0.14.1"
 kodemirror = "0.2.0"
+composeWebview = "2.0.3"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -44,7 +45,7 @@ compose-components-resources = { module = "org.jetbrains.compose.components:comp
 compose-uiToolingPreview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "composeMultiplatform" }
 voyager-navigator = { module = "cafe.adriel.voyager:voyager-navigator", version.ref = "voyager" }
 voyager-tab-navigator = { module = "cafe.adriel.voyager:voyager-tab-navigator", version.ref = "voyager" }
-napier = { module = "io.github.aakira:napier", version.ref = "napier" }
+kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastore" }
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
 haze-materials = { module = "dev.chrisbanes.haze:haze-materials", version.ref = "haze" }
@@ -66,6 +67,7 @@ kodemirror-search = { module = "com.monkopedia.kodemirror:search", version.ref =
 kodemirror-autocomplete = { module = "com.monkopedia.kodemirror:autocomplete", version.ref = "kodemirror" }
 kodemirror-lint = { module = "com.monkopedia.kodemirror:lint", version.ref = "kodemirror" }
 kodemirror-theme-one-dark = { module = "com.monkopedia.kodemirror:theme-one-dark", version.ref = "kodemirror" }
+compose-webview = { module = "io.github.kevinnzou:compose-webview-multiplatform", version.ref = "composeWebview" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

@@ -30,3 +30,6 @@ dependencyResolutionManagement {
 
 include(":androidApp")
 include(":shared")
+includeBuild("D:/Projects/Tools/KMPWorkspaceGenerator") {
+    name = "kmp-lsp-workspace-generator"
+}

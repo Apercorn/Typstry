@@ -2,30 +2,33 @@ package dev.apercorn.typstry.editor.presentation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import cafe.adriel.voyager.navigator.tab.Tab
 import cafe.adriel.voyager.navigator.tab.TabOptions
-import com.monkopedia.kodemirror.KodeMirror
-import com.monkopedia.kodemirror.basic.setup.basicSetup
+import com.monkopedia.kodemirror.state.plus
+import com.monkopedia.kodemirror.view.KodeMirror
+import com.monkopedia.kodemirror.basicsetup.basicSetup
 import com.monkopedia.kodemirror.lang.markdown.markdown
-import com.monkopedia.kodemirror.theme.one.dark.oneDark
+import com.monkopedia.kodemirror.themonedark.oneDark
 import com.monkopedia.kodemirror.view.rememberEditorSession
 import dev.apercorn.typstry.core.presentation.LocalCurrentEditorFile
 import dev.apercorn.typstry.core.presentation.LocalTopBarActionsState
 import dev.apercorn.typstry.core.presentation.LocalTopBarTitleState
+import dev.apercorn.typstry.core.presentation.TopBarAction
 import dev.apercorn.typstry.editor.data.typstLanguage
 import org.jetbrains.compose.resources.painterResource
-import typstry.shared.generated.resources.Res
-import typstry.shared.generated.resources.ic_text_content
+import typstry.shared.generated.resources.*
 
 object EditorTab : Tab {
 
@@ -47,7 +50,7 @@ fun EditorScreen() {
 	val topBarActionsState = LocalTopBarActionsState.current
 	val currentEditorFile = LocalCurrentEditorFile.current
 	val viewModel = remember { EditorViewModel() }
-	val state = viewModel.state
+	val state by viewModel.state.collectAsState()
 
 	// Observe file path from explorer clicks
 	LaunchedEffect(currentEditorFile.value) {
@@ -57,10 +60,29 @@ fun EditorScreen() {
 		}
 	}
 
-	// Update top bar title
-	val fileName = state.value.fileName
-	DisposableEffect(fileName) {
-		topBarTitleState.value = fileName.ifEmpty { "Editor" }
+	val displayIcon = painterResource(Res.drawable.ic_display)
+
+	// Update top bar title and actions
+	val fileName = state.fileName
+	val isTypst = state.isTypst
+	val previewMode = state.previewMode
+	val filePath = state.filePath
+
+	DisposableEffect(fileName, isTypst, previewMode, filePath, displayIcon) {
+		topBarTitleState.value = "Editor"
+
+		val actions = mutableListOf<TopBarAction>()
+		if (isTypst && filePath != null) {
+			actions.add(
+				TopBarAction(
+					icon = displayIcon,
+					contentDescription = if (previewMode) "Show Editor" else "Show Preview",
+					onClick = { viewModel.togglePreview() }
+				)
+			)
+		}
+		topBarActionsState.value = actions
+
 		onDispose {
 			topBarTitleState.value = ""
 			topBarActionsState.value = emptyList()
@@ -70,7 +92,7 @@ fun EditorScreen() {
 	// Editor body — edge-to-edge full screen behind nav bar
 	Box(modifier = Modifier.fillMaxSize()) {
 		when {
-			state.value.isLoading -> {
+			state.isLoading -> {
 				Box(
 					modifier = Modifier.fillMaxSize(),
 					contentAlignment = Alignment.Center
@@ -79,19 +101,19 @@ fun EditorScreen() {
 				}
 			}
 
-			state.value.error != null -> {
+			state.error != null -> {
 				Box(
 					modifier = Modifier.fillMaxSize(),
 					contentAlignment = Alignment.Center
 				) {
 					Text(
-						text = "Error: ${state.value.error}",
+						text = "Error: ${state.error}",
 						color = MaterialTheme.colorScheme.error
 					)
 				}
 			}
 
-			state.value.filePath == null -> {
+			state.filePath == null -> {
 				Box(
 					modifier = Modifier.fillMaxSize(),
 					contentAlignment = Alignment.Center
@@ -104,19 +126,30 @@ fun EditorScreen() {
 			}
 
 			else -> {
-				val doc = state.value.content
-				val isTypst = state.value.isTypst
-				val langExtension = if (isTypst) typstLanguage.extension else markdown().extension
+				if (state.previewMode && state.isTypst) {
+					val rootPath = state.filePath!!
+						.substringBeforeLast('/')
+						.substringBeforeLast('\\')
+					TypstPreview(
+						mainContent = state.content,
+						projectRoot = rootPath,
+						modifier = Modifier.fillMaxSize()
+					)
+				} else {
+					val doc = state.content
+					val isTypst = state.isTypst
+					val langExtension = if (isTypst) typstLanguage.extension else markdown().extension
 
-				val session = rememberEditorSession(
-					doc = doc,
-					extensions = basicSetup + langExtension + oneDark
-				)
+					val session = rememberEditorSession(
+						doc = doc,
+						extensions = basicSetup + langExtension + oneDark
+					)
 
-				KodeMirror(
-					session = session,
-					modifier = Modifier.fillMaxSize()
-				)
+					KodeMirror(
+						session = session,
+						modifier = Modifier.fillMaxSize()
+					)
+				}
 			}
 		}
 	}

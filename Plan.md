@@ -332,3 +332,6 @@ expect suspend fun createFile(path: String, initialContent: String = "")
 	 inconsistency.
 5. **Testing**: Consider adding unit tests for ViewModels and FileSystemManager once structure is in
 	 place.
+
+
+https://apps.apple.com/us/app/typst-editor/id6760779674

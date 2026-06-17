@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -77,16 +78,21 @@ fun ExplorerScreen(
 	val tabNavigator = LocalTabNavigator.current
 	val currentEditorFile = LocalCurrentEditorFile.current
 
-	DisposableEffect(Unit) {
+	val noteAddIcon = rememberVectorPainter(Icons.AutoMirrored.Outlined.NoteAdd)
+	val createNewFolderIcon = rememberVectorPainter(Icons.Outlined.CreateNewFolder)
+	val unfoldMoreIcon = rememberVectorPainter(Icons.Outlined.UnfoldMore)
+	val unfoldLessIcon = rememberVectorPainter(Icons.Outlined.UnfoldLess)
+
+	DisposableEffect(noteAddIcon, createNewFolderIcon) {
 		topBarTitleState.value = "Files"
 		topBarActionsState.value = listOf(
 			TopBarAction(
-				icon = Icons.AutoMirrored.Outlined.NoteAdd,
+				icon = noteAddIcon,
 				contentDescription = "New File",
 				onClick = { viewModel.onAction(ExplorerContract.Action.OnNewFileClick) }
 			),
 			TopBarAction(
-				icon = Icons.Outlined.CreateNewFolder,
+				icon = createNewFolderIcon,
 				contentDescription = "New Folder",
 				onClick = { viewModel.onAction(ExplorerContract.Action.OnNewFolderClick) }
 			)
@@ -108,15 +114,15 @@ fun ExplorerScreen(
 		viewModel.onAction(action)
 	}
 
-	LaunchedEffect(state.showFileExtensions, state.includeTypstFiles, state.includeMdFiles) {
+	LaunchedEffect(state.showFileExtensions, state.includeTypstFiles, state.includeMdFiles, unfoldMoreIcon, unfoldLessIcon) {
 		topBarMenuItemsState.value = listOf(
 			TopBarMenuItem.Action(
-				icon = Icons.Outlined.UnfoldMore,
+				icon = unfoldMoreIcon,
 				label = "Expand All",
 				onClick = { viewModel.onAction(ExplorerContract.Action.OnExpandAll) }
 			),
 			TopBarMenuItem.Action(
-				icon = Icons.Outlined.UnfoldLess,
+				icon = unfoldLessIcon,
 				label = "Collapse All",
 				onClick = { viewModel.onAction(ExplorerContract.Action.OnCollapseAll) }
 			),
